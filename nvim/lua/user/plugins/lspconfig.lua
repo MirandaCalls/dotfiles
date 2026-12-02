@@ -1,40 +1,54 @@
--- Setup Mason to automatically install LSP servers
+-- Mason installs tools and puts its bin dir on PATH
 require('mason').setup()
-require('mason-lspconfig').setup({ automatic_installation = true })
-
-local capabilities = require("cmp_nvim_lsp").default_capabilities()
-
--- PHP
-require('lspconfig').intelephense.setup({ capabilities = capabilities })
-
--- JavaScript
-require('lspconfig').eslint.setup({ capabilities = capabilities })
-
--- Python
-require('lspconfig').pyright.setup({ capabilities = capabilities })
-
--- Vue, JavaScript, TypeScript
-require('lspconfig').volar.setup({
-  capabilities = capabilities,
-  -- Enable "Take Over Mode" where volar will provide all JS/TS LSP services
-  -- This drastically improves the responsiveness of diagnostic updates on change
-  filetypes = { 'typescript', 'javascript', 'javascriptreact', 'typescriptreact', 'vue' },
+require('mason-lspconfig').setup({
+  ensure_installed = { 'intelephense', 'eslint', 'pyright', 'tailwindcss', 'gopls', 'jsonls' },
 })
 
--- Tailwind CSS
-require('lspconfig').tailwindcss.setup({ capabilities = capabilities })
+-- Shared defaults merged into every server config (nvim-lspconfig ships the per-server lsp/*.lua files)
+vim.lsp.config('*', {
+  capabilities = require('cmp_nvim_lsp').default_capabilities(),
+})
 
--- Go
-require('lspconfig').gopls.setup({ capabilities = capabilities })
+-- files.exclude replaces intelephense's defaults, so they're repeated here.
+-- .claude/worktrees holds full checkouts with vendor and runs the indexer out of memory.
+vim.lsp.config('intelephense', {
+  settings = {
+    intelephense = {
+      files = {
+        exclude = {
+          '**/.git/**',
+          '**/.svn/**',
+          '**/.hg/**',
+          '**/CVS/**',
+          '**/.DS_Store/**',
+          '**/node_modules/**',
+          '**/bower_components/**',
+          '**/vendor/**/{Tests,tests}/**',
+          '**/.history/**',
+          '**/vendor/**/vendor/**',
+          '**/.claude/**',
+          '**/tmp/**',
+        },
+      },
+    },
+  },
+})
 
--- JSON
-require('lspconfig').jsonls.setup({
-  capabilities = capabilities,
+vim.lsp.config('jsonls', {
   settings = {
     json = {
       schemas = require('schemastore').json.schemas(),
     },
   },
+})
+
+vim.lsp.enable({
+  'intelephense', -- PHP
+  'eslint', -- JavaScript
+  'pyright', -- Python
+  'tailwindcss', -- Tailwind CSS
+  'gopls', -- Go
+  'jsonls', -- JSON
 })
 
 -- null-ls
@@ -52,27 +66,30 @@ require('mason-null-ls').setup({ automatic_installation = true })
 
 -- Keymaps
 vim.keymap.set('n', '<Leader>d', '<cmd>lua vim.diagnostic.open_float()<CR>')
-vim.keymap.set('n', '[d', '<cmd>lua vim.diagnostic.goto_prev()<CR>')
-vim.keymap.set('n', ']d', '<cmd>lua vim.diagnostic.goto_next()<CR>')
 vim.keymap.set('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<CR>')
 vim.keymap.set('n', 'gi', ':Telescope lsp_implementations<CR>')
 vim.keymap.set('n', 'gr', ':Telescope lsp_references<CR>')
-vim.keymap.set('n', 'K', '<cmd>lua vim.lsp.buf.hover()<CR>')
 vim.keymap.set('n', '<Leader>rn', '<cmd>lua vim.lsp.buf.rename()<CR>')
 
 -- Commands
-vim.api.nvim_create_user_command('Format', vim.lsp.buf.format, {})
+vim.api.nvim_create_user_command('Format', function() vim.lsp.buf.format() end, {})
 
 -- Diagnostic configuration
+-- Nvim 0.11 ships [d, ]d and K; jump.float keeps the float the old goto_next() opened
 vim.diagnostic.config({
   virtual_text = true,
   float = {
     source = true,
-  }
+  },
+  jump = {
+    float = true,
+  },
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = '',
+      [vim.diagnostic.severity.WARN] = '',
+      [vim.diagnostic.severity.INFO] = '',
+      [vim.diagnostic.severity.HINT] = '',
+    },
+  },
 })
-
--- Sign configuration
-vim.fn.sign_define('DiagnosticSignError', { text = '', texthl = 'DiagnosticSignError' })
-vim.fn.sign_define('DiagnosticSignWarn', { text = '', texthl = 'DiagnosticSignWarn' })
-vim.fn.sign_define('DiagnosticSignInfo', { text = '', texthl = 'DiagnosticSignInfo' })
-vim.fn.sign_define('DiagnosticSignHint', { text = '', texthl = 'DiagnosticSignHint' })
