@@ -205,12 +205,14 @@ use({
 -- Improved syntax highlighting
 use({
   'nvim-treesitter/nvim-treesitter',
+  -- main (the new default branch) needs nvim 0.12 and drops nvim-treesitter.configs
+  branch = 'master',
   run = function()
     require('nvim-treesitter.install').update({ with_sync = true })
   end,
   requires = {
     'JoosepAlviste/nvim-ts-context-commentstring',
-    'nvim-treesitter/nvim-treesitter-textobjects',
+    { 'nvim-treesitter/nvim-treesitter-textobjects', branch = 'master' },
   },
   config = function()
     require('user/plugins/treesitter')
